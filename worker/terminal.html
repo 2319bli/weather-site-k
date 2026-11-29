@@ -500,6 +500,8 @@ run spring
 vis
 rank table cet year high 10
 rank graph ewp win6 low 4
+edit cet 2026-11-27 3.5
+edit ewp YYYY-MM-DD value
 conf cet "
 15/05/2026 9.2
 "
@@ -589,6 +591,8 @@ run spring
 vis
 rank table cet year high 10
 rank graph ewp win6 low 4
+edit cet 2026-11-27 3.5
+edit ewp YYYY-MM-DD value
 conf cet "
 15/05/2026 9.2
 "
@@ -655,7 +659,7 @@ upd "
                 const data = await response.json();
                 if (response.status === 401) location.replace("/login");
                 if (!response.ok) throw new Error(data.error || "Request failed.");
-                if (options.method === "POST" && url.endsWith("/update")) refreshDatasetPanel();
+                if (options.method === "POST" && (url.endsWith("/update") || url.endsWith("/edit"))) refreshDatasetPanel();
                 return data;
             }
 
@@ -1229,6 +1233,23 @@ upd "
                 return `Confirm forecast update?\n${formatRows("Pending forecast", updates)}\nType confirm to apply.`;
             }
 
+            async function handleEdit(command) {
+                if (!/^edit\b/i.test(command)) return null;
+                const match = /^edit\s+(cet|ewp)\s+(.+)$/i.exec(command);
+                if (!match) return 'Use edit cet YYYY-MM-DD value or edit ewp YYYY-MM-DD value.';
+                const dataset = match[1].toLowerCase();
+                const parsed = parseDataLines([match[2].trim()]);
+                if (!parsed.ok) return parsed.reason;
+                const [update] = parsed.updates;
+                const current = state.rows[dataset].find(row => row.iso === update.iso);
+                if (!current) return `No confirmed ${dataset.toUpperCase()} reading for ${update.iso}.`;
+                const result = await requestJson('/api/observed/edit', {
+                    method: 'POST', body: { dataset, update, expected: current.value }
+                });
+                current.value = Number(result.value);
+                return `${dataset.toUpperCase()} ${update.iso}: ${result.previous} → ${result.value}${valueUnit(dataset)}.`;
+            }
+
             async function handleObservedConfirm(command) {
                 if (!/^conf\b/i.test(command)) return null;
                 const parsed = parseConfirmObserved(command);
@@ -1377,6 +1398,7 @@ upd "
                 return handleDat(command) ||
                     handleView(command) ||
                     handleRank(command) ||
+                    await handleEdit(command) ||
                     await handleObservedConfirm(command) ||
                     handleUpdate(command) ||
                     invalid();

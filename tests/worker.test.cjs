@@ -58,7 +58,7 @@ test('Worker protects all admin routes and persists shared updates', async () =>
     const get = url => mf.dispatchFetch(origin + url, { headers: { Cookie: session }, redirect: 'manual' });
     const post = (url, body, extra = {}) => mf.dispatchFetch(origin + url, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: session, ...extra }, body: JSON.stringify(body), redirect: 'manual' });
     for (const route of ['/terminal', '/terminal.html', '/']) assert.equal((await get(route)).status, 303);
-    for (const route of ['/api/observed/update', '/api/forecast/update', '/api/extremes/update', '/api/sunshine/update', '/api/monthly/update', '/api/terminal/save', '/api/presets']) assert.equal((await post(route, {})).status, 401);
+    for (const route of ['/api/observed/edit', '/api/observed/update', '/api/forecast/update', '/api/extremes/update', '/api/sunshine/update', '/api/monthly/update', '/api/terminal/save', '/api/presets']) assert.equal((await post(route, {})).status, 401);
     assert.equal((await get('/api/terminal/saved?terminal=0')).status, 401);
     assert.equal((await get('/api/terminal/datasets')).status, 401);
     assert.equal((await post('/api/login', { password: 'integration-test-only' }, { Origin: 'https://evil.test' })).status, 403);
@@ -201,6 +201,32 @@ test('Worker protects all admin routes and persists shared updates', async () =>
     assert.equal((await post('/api/forecast/update', { updates })).status, 400);
     const bad = await post('/api/observed/update', { dataset: 'constructor', updates });
     assert.equal(bad.status, 400);
+    const edit = (dataset, iso, expected, value, valueText = String(value)) =>
+      post('/api/observed/edit', { dataset, expected, update: { iso, value, valueText } });
+    const forecastBeforeEdit = await (await get('/data/forecast_2026.csv')).text();
+    for (const [dataset, file, date, old, replacement, archiveIso, archiveDate] of [
+      ['cet', 'MeanTempCET.csv', next, 12.3, -3.5, '1900-01-01', '01/01/1900'],
+      ['ewp', 'PrecipitationEWP.csv', nextEwp, 0, 1.5, '1931-01-01', '1931-01-01']
+    ]) {
+      const original = await (await get('/data/' + file)).text();
+      const currentText = original.split(date + ',').at(-1).trim();
+      const archiveText = original.split(archiveDate + ',')[1].split(/\r?\n/)[0];
+      const edited = await edit(dataset, date, old, replacement);
+      assert.deepEqual(await edited.json(), { previous:currentText, value:String(replacement) });
+      assert.equal((await edit(dataset, date, old, 7)).status, 409);
+      assert.equal((await edit(dataset, archiveIso, Number(archiveText), 0, '0.00')).status, 200);
+      assert.equal(await (await get('/data/' + file)).text(), original
+        .replace(date + ',' + currentText, date + ',' + replacement)
+        .replace(archiveDate + ',' + archiveText, archiveDate + ',0.00'));
+      assert.equal((await edit(dataset, archiveIso, 0, 1)).status, 200);
+      assert.equal((await edit(dataset, '2027-01-01', 0, 1)).status, 404);
+      assert.equal((await status())[dataset].latestDate, date);
+    }
+    assert.equal((await edit('ewp', nextEwp, 1.5, -1)).status, 400);
+    assert.equal((await edit('for', next, 1, 2)).status, 400);
+    assert.equal((await edit('cet', '2026-02-30', 1, 2)).status, 400);
+    assert.equal(await (await get('/data/forecast_2026.csv')).text(), forecastBeforeEdit);
+    assert.deepEqual((await status()).for, afterEwp.for);
     assert.equal((await post('/api/logout', {})).status, 200);
     assert.equal((await get('/api/presets')).status, 401);
     session = '';

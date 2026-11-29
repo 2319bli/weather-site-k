@@ -128,6 +128,41 @@ async function updateWeather(request, env, isForecast) {
   if (!await saveDataset(env, 'weather', weather, before.version, datasets)) return json({ error: 'Data changed in another session. Reload and retry.' }, 409);
   return json({ dataset, updated: updates.length, updates, removedForecast });
 }
+async function editObserved(request, env) {
+  const { dataset, update, expected } = await bodyJson(request);
+  if (!['cet', 'ewp'].includes(dataset)) return json({ error: 'Choose CET or EWP.' }, 400);
+  const [row] = validateUpdates([update]);
+  if (!Number.isFinite(expected)) return json({ error: 'Supply the previous reading.' }, 400);
+  if (dataset === 'ewp' && row.value < 0) return json({ error: 'Rainfall cannot be negative.' }, 400);
+
+  const before = await readState(env, 'weather');
+  const weather = JSON.parse(before.value);
+  const appended = weather.observed[dataset].find(entry => entry.iso === row.iso);
+  let previous = appended?.valueText;
+  let archiveDate;
+  if (!appended && row.iso <= baseline[dataset]) {
+    const original = await originalCsv(env, DATA_FILES[dataset]);
+    const dayFirst = row.iso.split('-').reverse().join('/');
+    const match = new RegExp(`^(${row.iso}|${dayFirst}),([^\\r\\n]+)`, 'm').exec(original);
+    if (match) {
+      archiveDate = match[1];
+      previous = weather.corrections?.[dataset]?.[archiveDate] ?? match[2];
+    }
+  }
+  if (previous === undefined) return json({ error: `No confirmed ${dataset.toUpperCase()} reading for ${row.iso}.` }, 404);
+  const conflict = () => json({ error: 'The data changed in another session. Reload the terminal and retry.' }, 409);
+  if (Number(previous) !== expected) return conflict();
+  if (previous !== row.valueText) {
+    if (appended) Object.assign(appended, row);
+    else {
+      weather.corrections ??= {};
+      weather.corrections[dataset] ??= {};
+      weather.corrections[dataset][archiveDate] = row.valueText;
+    }
+    if (!await saveDataset(env, 'weather', weather, before.version, [dataset])) return conflict();
+  }
+  return json({ previous, value: row.valueText });
+}
 function terminalIndex(value) {
   if (!['0', '1', '2'].includes(String(value))) throw new Error('Terminal must be 0, 1 or 2.');
   return Number(value);
@@ -211,6 +246,7 @@ async function route(request, env) {
       await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(session).run();
       return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
     }
+    if (path === '/api/observed/edit' && request.method === 'POST') return editObserved(request, env);
     if (path === '/api/observed/update' && request.method === 'POST') return updateWeather(request, env, false);
     if (path === '/api/forecast/update' && request.method === 'POST') return updateWeather(request, env, true);
     if (path === '/api/extremes/update' && request.method === 'POST') return updateExtremes(request, env);

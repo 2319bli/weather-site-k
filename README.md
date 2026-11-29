@@ -74,6 +74,7 @@ The existing commands are retained:
 - `dat hei`, `dat fei`: latest annual extreme record; `view hei 2026` or `view fei 2026` reads a specific year.
 - `upd hei "13/08/2026 38.2 Hartpury College"` or `upd fei "06/01/2026 -12.5 Marham (Norfolk)"`, then `confirm`: preview and save an annual record. Each line supplies a full date, temperature and location. ISO and day-first dates are accepted. One record per year is retained: existing years are replaced, new years are added. `cancel` discards the preview.
 - `view cet 01/01/1800-02/01/1800`: query dates using the original date syntax.
+- `edit cet 2026-11-27 3.5` corrects an existing confirmed daily reading immediately and shows the previous and new values. Use `edit ewp YYYY-MM-DD value` for rainfall in millimetres. Corrections appear in the public data feeds and on charts after refresh.
 - `conf cet "..."` / `conf ewp "..."`: append confirmed observations.
 - `upd "..."`, then `confirm`: save forecast changes.
 - `save`: store the last five messages in the selected terminal on the server.

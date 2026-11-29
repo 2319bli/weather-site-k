@@ -47,6 +47,12 @@ export function forecastRows(baselineText, weather, baseline) {
 export function csvText(original, dataset, weather, baseline) {
   if (dataset === 'for' && !weather.observed.cet.length && !Object.keys(weather.forecast).length) return original;
   if (dataset === 'for') return forecastRows(original, weather, baseline).map(row => row.join(',')).join('\n') + '\n';
+  const corrections = weather.corrections?.[dataset];
+  if (corrections) {
+    // Keys are validated archive date strings. Preserve the original date spelling and line endings.
+    const correctedRows = new RegExp(`^(${Object.keys(corrections).join('|')}),[^\\r\\n]*`, 'gm');
+    original = original.replace(correctedRows, (_, date) => `${date},${corrections[date]}`);
+  }
   const updates = weather.observed[dataset];
   if (!updates.length) return original;
   return original + (original.endsWith('\n') ? '' : '\n') + updates.map(row => `${row.iso},${row.valueText}`).join('\n') + '\n';
