@@ -9,9 +9,6 @@
 .sunshine-toolbar { margin-bottom: 20px; }
 .sunshine-panel .chart-mode-switch { flex-direction: column; margin-bottom: 16px; }
 .sunshine-panel .chart-mode-switch button { width: 100%; }
-.sunshine-panel .individual-controls { margin: 0; }
-.sunshine-panel .individual-controls form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 7px; }
-.sunshine-panel .individual-controls .hint, .sunshine-panel .individual-average { grid-column: 1 / -1; }
 .sunshine-panel input[type="checkbox"] { width: auto; padding: 0 !important; }
 #sunshine-coverage { color: var(--hint-text); font-size: 11px; line-height: 1.6; }
 #sunshine-status:empty { display: none; }

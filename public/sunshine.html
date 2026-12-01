@@ -4,10 +4,10 @@
 <title>Sunshine | Weather Site K</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=overview-1"><link rel="stylesheet" href="theme.css?v=design-1">
-<link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=presets-1"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
+<link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=individual-years-1"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="individual-comparison.js?v=year-colours"></script>
-<script type="module" src="sunshine.mjs?v=presets-2"></script>
+<script type="module" src="sunshine.mjs?v=individual-years-1"></script>
 </head><body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
@@ -70,7 +70,7 @@
     <div class="sunshine-controls">
       <label id="period-control" for="sunshine-period" hidden>Period <select id="sunshine-period"></select></label>
     </div>
-    <section id="cumulative-controls" hidden aria-label="Cumulative sunshine years">
+    <section id="cumulative-controls" hidden aria-label="Sunshine year selection">
       <h2>Years in view</h2>
       <p class="hint">Add up to 10 years. Click × to remove.</p>
       <h2>Year selection mode</h2>
@@ -90,10 +90,6 @@
       <ul class="year-list" id="cumulative-years" aria-label="Years in view"></ul>
       <label class="cumulative-average"><input type="checkbox" id="cumulative-average"> 1991–2020 average</label>
     </section>
-    <div id="sunshine-year-panel" hidden>
-      <h2>Years in view</h2>
-      <div id="sunshine-year-control" class="individual-controls"></div>
-    </div>
   </aside>
   <section class="chart-area sunshine-chart-area" aria-label="Sunshine comparison">
     <p id="sunshine-status" role="status">Loading server data…</p>

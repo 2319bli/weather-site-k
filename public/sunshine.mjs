@@ -1,8 +1,7 @@
 import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027, cumulativeSunshine, sunshinePresetYears } from './sunshine-data.mjs?v=presets-1';
 
 const $ = id => document.getElementById(id);
-const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, modes: { annual: 'cumulative' }, request: 0 };
-const individualPicker = window.IndividualComparison.createYearPicker($('sunshine-year-control'), 'sunshine', safeRender);
+const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, modes: { annual: 'cumulative', months: 'individual', seasons: 'individual', hex: 'individual' }, request: 0 };
 const mobile = window.matchMedia('(max-width: 760px)');
 const hours = value => `${value.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`;
 const monthName = value => `${MONTHS[Number(value.slice(5)) - 1]} ${value.slice(0,4)}`;
@@ -51,8 +50,7 @@ async function render() {
     button.setAttribute('aria-pressed', String(button.dataset.sunshineView === mode));
   });
   $('period-control').hidden = !historical || state.kind === 'annual';
-  $('cumulative-controls').hidden = mode !== 'cumulative';
-  $('sunshine-year-panel').hidden = mode !== 'individual';
+  $('cumulative-controls').hidden = historical;
   $('sunshine-history-details').hidden = !historical;
   $('sunshine-individual-details').hidden = mode !== 'individual';
   $('sunshine-summary').hidden = !historical;
@@ -104,15 +102,15 @@ async function renderSelectedYears(mode) {
   available.sort((a,b) => b-a);
   const currentYear = new Date().getUTCFullYear() === 2027 ? 2027 : Number(latest.slice(0,4));
   const cumulative = mode === 'cumulative';
-  const years = cumulative ? updateCumulativeYears(available, currentYear) : individualPicker.update(available, currentYear);
+  const years = updateYearControls(available, currentYear);
   const period = cumulative ? 'months' : state.kind;
   function breakdown(year) {
     const rows = year === 2027 ? sunshineOutlook2027(data, period) : sunshineBreakdown(data, period, year);
     return cumulative ? cumulativeSunshine(rows) : rows;
   }
-  const series = years.map((year,i) => ({year, colour: cumulative ? cumulativeColours[i] : individualPicker.colour(year), rows: breakdown(year)}));
+  const series = years.map((year,i) => ({year, colour: cumulativeColours[i], rows: breakdown(year)}));
   const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
-  const showAverage = cumulative ? $('cumulative-average').checked : individualPicker.averageEnabled();
+  const showAverage = $('cumulative-average').checked;
   const average = showAverage ? window.IndividualComparison.averageSeries(breakdown, color('--text-body')) : null;
   if (cumulative) {
     if (average) series.push(average);
@@ -139,13 +137,20 @@ async function renderSelectedYears(mode) {
   });
 }
 const { cumulativeColours } = window.IndividualComparison;
-const cumulativeSelection = { preset: 'high', month: null, years: [], available: [] };
+const yearSelections = {
+  annual: { preset: 'high', month: null, years: [], available: [], average: false },
+  breakdown: { preset: null, month: null, years: [], available: [], average: false }
+};
+function yearSelection() {
+  return state.kind === 'annual' ? yearSelections.annual : yearSelections.breakdown;
+}
 const presetButtons = document.querySelectorAll('[data-preset]');
 $('preset-month').replaceChildren(...MONTHS.map((name,i) => new Option(name, String(i + 1))));
 
-function updateCumulativeYears(available, currentYear) {
-  const selection = cumulativeSelection;
+function updateYearControls(available, currentYear) {
+  const selection = yearSelection();
   selection.available = available;
+  $('cumulative-average').checked = selection.average;
   const cutoff = selection.month ?? Number(state.data.records.at(-1).month.slice(5));
   $('preset-month').value = String(cutoff);
   $('preset-cutoff').hidden = selection.preset !== 'to-month';
@@ -179,19 +184,22 @@ function updateCumulativeYears(available, currentYear) {
   return selection.years;
 }
 for (const button of presetButtons) button.addEventListener('click', () => {
-  cumulativeSelection.preset = button.dataset.preset;
+  yearSelection().preset = button.dataset.preset;
   $('cumulative-error').textContent = '';
   safeRender();
 });
 $('preset-month').addEventListener('change', () => {
-  cumulativeSelection.month = Number($('preset-month').value);
+  yearSelection().month = Number($('preset-month').value);
   safeRender();
 });
-$('cumulative-average').addEventListener('change', safeRender);
+$('cumulative-average').addEventListener('change', () => {
+  yearSelection().average = $('cumulative-average').checked;
+  safeRender();
+});
 $('cumulative-year-form').addEventListener('submit', event => {
   event.preventDefault();
   const year = $('cumulative-year').valueAsNumber;
-  const selection = cumulativeSelection;
+  const selection = yearSelection();
   let error = '';
   if (!selection.available.includes(year)) error = 'Year not found in dataset.';
   else if (selection.years.includes(year)) error = 'Year already added.';
@@ -224,6 +232,8 @@ function renderCumulative(series) {
 }
 
 function updatePeriodControls() {
+  $('cumulative-error').textContent = '';
+  $('cumulative-year-form').reset();
   const options = PERIODS[state.kind];
   $('sunshine-period').replaceChildren(...options.map(period => new Option(period.label,period.key)));
   $('sunshine-period').value = state.selected[state.kind];
