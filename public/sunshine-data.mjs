@@ -125,13 +125,7 @@ export function parseMonthlyCommand(command) {
   return { action, dataset, updates: validateMonthlyUpdates(updates, unit) };
 }
 export function monthlyHistory(data, kind, key, toDate = false) {
-  let period = PERIODS[kind]?.find(period => period.key === key);
-  if (kind === 'year-to-month') {
-    const month = Number(key);
-    if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error('Choose an end month from January to December.');
-    period = { label: month === 1 ? 'January' : 'January–' + MONTHS[month - 1],
-      months: PERIODS.annual[0].months.slice(0, month), published: month === 12 ? 'ann' : undefined };
-  }
+  const period = PERIODS[kind]?.find(period => period.key === key);
   if (!period) throw new Error('Unknown sunshine period.');
   const values = new Map(data.records.map(row => [row.month, row.value]));
   const latest = data.records.at(-1).month;
@@ -165,6 +159,17 @@ export function sunshineBreakdown(data, kind, year) {
     return { label: period.label, year, count: observed.length, expected: months.length, complete,
       start: months[0], end: months.at(-1),
       value: observed.length ? published ?? Math.round(observed.reduce((a,b) => a+b, 0) * 10) / 10 : null };
+  });
+}
+
+export function cumulativeSunshine(monthlyRows) {
+  let total = 0;
+  let projected = false;
+  return monthlyRows.map(row => {
+    total = total !== null && Number.isFinite(row.value) ? total + row.value : null;
+    projected ||= Boolean(row.projected);
+    return { label: row.label, value: total === null ? null : Math.round(total * 10) / 10,
+      complete: total !== null && !projected, projected };
   });
 }
 

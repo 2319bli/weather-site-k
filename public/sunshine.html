@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=4"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="individual-comparison.js?v=2"></script>
-<script type="module" src="sunshine.mjs?v=year-month-1"></script>
+<script type="module" src="sunshine.mjs?v=cumulative-1"></script>
 </head><body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
@@ -63,13 +63,13 @@
       <h2>Chart view</h2>
       <div class="chart-mode-switch" role="group" aria-label="Sunshine chart type">
         <button type="button" data-sunshine-view="historical" aria-pressed="true">Historical comparison</button>
+        <button type="button" data-sunshine-view="cumulative" aria-pressed="false">Cumulative total</button>
         <button type="button" data-sunshine-view="individual" aria-pressed="false">Individual totals</button>
       </div>
     </div>
     <div class="sunshine-controls">
       <label id="period-control" for="sunshine-period" hidden>Period <select id="sunshine-period"></select></label>
-      <label id="sunshine-window-control" for="sunshine-window">Compare <select id="sunshine-window"><option value="full">Full period</option><option value="to-date">Year to date</option><option value="year-to-month">Year to month</option></select></label>
-      <label id="end-month-control" for="sunshine-end-month" hidden>Through month <select id="sunshine-end-month"></select></label>
+      <label id="sunshine-window-control" for="sunshine-window">Compare <select id="sunshine-window"><option value="full">Full period</option><option value="to-date">Year to date</option></select></label>
     </div>
     <div id="sunshine-year-panel" hidden>
       <h2>Years in view</h2>

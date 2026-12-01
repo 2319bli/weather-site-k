@@ -115,19 +115,20 @@ test('2027 sunshine uses each region’s 2017–2026 averages and replaces estim
   }
 });
 
-test('year to month uses the selected window for all four regions and only ranks complete years', async () => {
-  const { parseSunshine, sunshineHistory, SUNSHINE } = await api;
-  for (const { file } of Object.values(SUNSHINE)) {
+test('cumulative sunshine adds monthly hours, stops at a gap and tracks projected totals', async () => {
+  const { cumulativeSunshine, parseSunshine, sunshineBreakdown, SUNSHINE } = await api;
+  const values = [2, 0, 3.1, null, 5].map(value => ({value}));
+  assert.deepEqual(cumulativeSunshine(values).map(row => row.value), [2, 2, 5.1, null, null]);
+  const projected = cumulativeSunshine([{value: 8}, {value: 3, projected: 1}, {value: 4}]);
+  assert.deepEqual(projected.map(row => [row.value, row.projected]), [[8,false],[11,true],[15,true]]);
+  for (const {file} of Object.values(SUNSHINE)) {
     const data = parseSunshine(source(file.slice(0,-4)));
-    for (const month of [1, 6, 10, 12]) {
-      const history = sunshineHistory(data, 'year-to-month', month);
-      assert.equal(history.months.length, month);
-      for (const row of history.rows) {
-        const observed = data.records.filter(r => Number(r.month.slice(0,4)) === row.year && Number(r.month.slice(5)) <= month);
-        const total = Math.round(observed.reduce((sum,r) => sum + r.value, 0) * 10) / 10;
-        assert.equal(row.value, month === 12 ? data.published[row.year]?.ann ?? total : total);
-        assert.equal(row.expected, month);
-        assert.equal(row.rank === null, observed.length < month);
+    for (const year of [1991, 2025, 2026]) {
+      const monthly = data.records.filter(row => row.month.startsWith(year + '-'));
+      const points = cumulativeSunshine(sunshineBreakdown(data, 'months', year));
+      for (let i = 0; i < 12; i++) {
+        const sum = monthly.slice(0,i+1).reduce((total,row) => total+row.value, 0);
+        assert.equal(points[i].value, i < monthly.length ? Math.round(sum*10)/10 : null);
       }
     }
   }
