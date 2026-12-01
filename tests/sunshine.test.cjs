@@ -114,3 +114,21 @@ test('2027 sunshine uses each region’s 2017–2026 averages and replaces estim
     assert.equal(sunshineOutlook2027(data,'annual')[0].projected,11);
   }
 });
+
+test('year to month uses the selected window for all four regions and only ranks complete years', async () => {
+  const { parseSunshine, sunshineHistory, SUNSHINE } = await api;
+  for (const { file } of Object.values(SUNSHINE)) {
+    const data = parseSunshine(source(file.slice(0,-4)));
+    for (const month of [1, 6, 10, 12]) {
+      const history = sunshineHistory(data, 'year-to-month', month);
+      assert.equal(history.months.length, month);
+      for (const row of history.rows) {
+        const observed = data.records.filter(r => Number(r.month.slice(0,4)) === row.year && Number(r.month.slice(5)) <= month);
+        const total = Math.round(observed.reduce((sum,r) => sum + r.value, 0) * 10) / 10;
+        assert.equal(row.value, month === 12 ? data.published[row.year]?.ann ?? total : total);
+        assert.equal(row.expected, month);
+        assert.equal(row.rank === null, observed.length < month);
+      }
+    }
+  }
+});

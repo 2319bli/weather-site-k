@@ -125,7 +125,13 @@ export function parseMonthlyCommand(command) {
   return { action, dataset, updates: validateMonthlyUpdates(updates, unit) };
 }
 export function monthlyHistory(data, kind, key, toDate = false) {
-  const period = PERIODS[kind]?.find(period => period.key === key);
+  let period = PERIODS[kind]?.find(period => period.key === key);
+  if (kind === 'year-to-month') {
+    const month = Number(key);
+    if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error('Choose an end month from January to December.');
+    period = { label: month === 1 ? 'January' : 'January–' + MONTHS[month - 1],
+      months: PERIODS.annual[0].months.slice(0, month), published: month === 12 ? 'ann' : undefined };
+  }
   if (!period) throw new Error('Unknown sunshine period.');
   const values = new Map(data.records.map(row => [row.month, row.value]));
   const latest = data.records.at(-1).month;

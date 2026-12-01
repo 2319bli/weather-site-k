@@ -1,7 +1,7 @@
-import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027 } from './sunshine-data.mjs?v=2027';
+import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027 } from './sunshine-data.mjs?v=year-month-1';
 
 const $ = id => document.getElementById(id);
-const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, windows: {}, modes: {}, request: 0 };
+const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, windows: {}, endMonth: null, modes: {}, request: 0 };
 const individualPicker = window.IndividualComparison.createYearPicker($('sunshine-year-control'), 'sunshine', safeRender);
 const mobile = window.matchMedia('(max-width: 760px)');
 const hours = value => `${value.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`;
@@ -41,8 +41,10 @@ function renderTable(history) {
   $('sunshine-table-caption').textContent = `${SUNSHINE[$('sunshine-dataset').value].label} · ${history.period.label} · ${history.ranked} complete comparisons`;
 }
 async function render() {
-  if (!state.data) return;
   const individual = state.modes[state.kind] === 'individual';
+  const yearToMonth = !individual && state.kind === 'annual' && $('sunshine-window').value === 'year-to-month';
+  $('end-month-control').hidden = !yearToMonth;
+  if (!state.data) return;
   $('sunshine-view-controls').hidden = false;
   document.querySelectorAll('[data-sunshine-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sunshineView === (individual ? 'individual' : 'historical'))));
   $('period-control').hidden = individual || state.kind === 'annual';
@@ -54,7 +56,10 @@ async function render() {
   $('sunshine-chart').setAttribute('aria-label', individual ? 'Individual sunshine totals' : 'Historical sunshine totals');
   if (individual) return renderIndividual();
   const data = state.data, toDate = $('sunshine-window').value === 'to-date';
-  const history = sunshineHistory(data, state.kind, state.selected[state.kind], toDate);
+  const cutoff = state.endMonth ?? Number(data.records.at(-1).month.slice(5));
+  $('sunshine-end-month').value = String(cutoff);
+  const history = yearToMonth ? sunshineHistory(data, 'year-to-month', cutoff)
+    : sunshineHistory(data, state.kind, state.selected[state.kind], toDate);
   const complete = history.rows.filter(row => row.complete);
   const latest = history.rows.find(row => row.year === history.referenceYear);
   const label = data.label;
@@ -131,6 +136,8 @@ function updatePeriodControls() {
   $('sunshine-period').value = state.selected[state.kind];
   $('period-control').hidden = state.kind === 'annual';
   $('sunshine-window').options[1].textContent = state.kind === 'annual' ? 'Year to date' : 'Period to date';
+  const monthWindow = $('sunshine-window').querySelector('[value="year-to-month"]');
+  monthWindow.disabled = monthWindow.hidden = state.kind !== 'annual';
   $('sunshine-window').value = state.windows[state.kind] || 'full';
   document.querySelectorAll('[data-period]').forEach(button => {
     const active = button.dataset.period === state.kind;
@@ -163,6 +170,8 @@ async function load() {
 }
 document.querySelectorAll('[data-period]').forEach(button => button.addEventListener('click', () => { state.kind = button.dataset.period; updatePeriodControls(); safeRender(); }));
 document.querySelectorAll('[data-sunshine-view]').forEach(button => button.addEventListener('click', () => { state.modes[state.kind] = button.dataset.sunshineView; safeRender(); }));
+$('sunshine-end-month').replaceChildren(...MONTHS.map((name, i) => new Option(name, String(i + 1))));
+$('sunshine-end-month').addEventListener('change', () => { state.endMonth = Number($('sunshine-end-month').value); safeRender(); });
 mobile.addEventListener('change', safeRender);
 $('sunshine-period').addEventListener('change', () => { state.selected[state.kind] = $('sunshine-period').value; safeRender(); });
 $('sunshine-window').addEventListener('change', () => { state.windows[state.kind] = $('sunshine-window').value; safeRender(); });
