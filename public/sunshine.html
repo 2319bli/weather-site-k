@@ -4,10 +4,10 @@
 <title>Sunshine | Weather Site K</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=overview-1"><link rel="stylesheet" href="theme.css?v=design-1">
-<link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=4"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
+<link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=presets-1"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-<script src="individual-comparison.js?v=2"></script>
-<script type="module" src="sunshine.mjs?v=cumulative-1"></script>
+<script src="individual-comparison.js?v=year-colours"></script>
+<script type="module" src="sunshine.mjs?v=presets-1"></script>
 </head><body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
@@ -64,13 +64,32 @@
       <div class="chart-mode-switch" role="group" aria-label="Sunshine chart type">
         <button type="button" data-sunshine-view="historical" aria-pressed="true">Historical comparison</button>
         <button type="button" data-sunshine-view="cumulative" aria-pressed="false">Cumulative total</button>
-        <button type="button" data-sunshine-view="individual" aria-pressed="false">Individual totals</button>
+        <button type="button" data-sunshine-view="individual" aria-pressed="false" hidden>Individual totals</button>
       </div>
     </div>
     <div class="sunshine-controls">
       <label id="period-control" for="sunshine-period" hidden>Period <select id="sunshine-period"></select></label>
-      <label id="sunshine-window-control" for="sunshine-window">Compare <select id="sunshine-window"><option value="full">Full period</option><option value="to-date">Year to date</option></select></label>
     </div>
+    <section id="cumulative-controls" hidden aria-label="Cumulative sunshine years">
+      <h2>Years in view</h2>
+      <p class="hint">Add up to 10 years. Click × to remove.</p>
+      <h2>Year selection mode</h2>
+      <div class="mode-selector" role="group" aria-label="Year selection mode">
+        <button type="button" class="mode-button-annual" data-preset="high">Sunniest 9 years</button>
+        <button type="button" class="mode-button-annual" data-preset="low">Dullest 9 years</button>
+        <button type="button" class="mode-button-annual" data-preset="mixed">Mixed (5 sunniest + 4 dullest)</button>
+        <button type="button" class="mode-button-annual" data-preset="to-month">Sunniest 9 through month</button>
+        <button type="button" class="mode-button-annual" data-preset="recent">Last 9 years</button>
+      </div>
+      <label id="preset-cutoff" hidden>Through month <select id="preset-month"></select></label>
+      <form id="cumulative-year-form">
+        <input type="number" id="cumulative-year" aria-label="Year to add" placeholder="Enter year (e.g. 2025)" required>
+        <button type="submit">Add</button>
+      </form>
+      <small id="cumulative-error" class="error" role="status"></small>
+      <ul class="year-list" id="cumulative-years" aria-label="Years in view"></ul>
+      <label class="cumulative-average"><input type="checkbox" id="cumulative-average"> 1991–2020 average</label>
+    </section>
     <div id="sunshine-year-panel" hidden>
       <h2>Years in view</h2>
       <div id="sunshine-year-control" class="individual-controls"></div>
@@ -96,7 +115,6 @@
 <li>Individual totals show all months, seasons or hex seasons of up to ten chosen years, with grouped bars and a colour for each year. Hatched bars mark incomplete totals; periods with no observations are blank.</li>
 <li>The optional 1991–2020 average uses 30 complete periods from the selected region.</li>
 <li>Values are total sunshine hours. Only complete comparison periods receive a rank; ties share the same rank. Incomplete periods use hollow diamonds.</li>
-<li>Year/period-to-date compares the same complete months in every year, through the latest confirmed month. Daily sunshine data is not available here.</li>
 <li>Winter includes the preceding December and is labelled by its January/February year. Hex seasons are consecutive two-month periods starting in January.</li>
 <li>Published annual and seasonal totals are retained. Hex seasons, partial periods and periods completed by terminal updates are sums of the monthly totals; rounding can cause small differences from published aggregates.</li>
 <li>The server combines the archived Met Office files with confirmed monthly updates. Refresh to load new confirmations.</li>

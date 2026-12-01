@@ -133,3 +133,30 @@ test('cumulative sunshine adds monthly hours, stops at a gap and tracks projecte
     }
   }
 });
+
+test('sunshine presets choose nine comparison years plus the focus year for each region', async () => {
+  const { sunshinePresetYears, parseSunshine, SUNSHINE } = await api;
+  for (const {file} of Object.values(SUNSHINE)) {
+    const {records} = parseSunshine(source(file.slice(0,-4)));
+    const focus = 2026;
+    const ranked = cutoff => {
+      const totals = new Map();
+      for (const {month,value} of records) {
+        const year = Number(month.slice(0,4));
+        if (year < focus && Number(month.slice(5)) <= cutoff)
+          totals.set(year,(totals.get(year) || 0) + Math.round(value*10));
+      }
+      return [...totals.keys()].sort((a,b) => totals.get(b)-totals.get(a) || b-a);
+    };
+    for (const [mode, expected] of [['high',ranked(12).slice(0,9)],['to-month',ranked(4).slice(0,9)],['recent',[2025,2024,2023,2022,2021,2020,2019,2018,2017]]]) {
+      assert.deepEqual(sunshinePresetYears(records,focus,mode,4),[focus,...expected.sort((a,b)=>b-a)]);
+    }
+    const low = sunshinePresetYears(records,focus,'low');
+    assert.deepEqual(low.slice(1).sort(),ranked(12).slice(-9).sort());
+    const mixed = sunshinePresetYears(records,focus,'mixed');
+    assert.deepEqual(mixed.slice(1).sort(),[...ranked(12).slice(0,5),...ranked(12).slice(-4)].sort());
+  }
+  const gaps = [{month:'2024-01',value:50}, {month:'2025-01',value:1}, {month:'2025-02',value:0}];
+  assert.deepEqual(sunshinePresetYears(gaps,2026,'to-month',2),[2026,2025]);
+  assert.deepEqual(sunshinePresetYears(gaps,2026,'low'),[2026]);
+});

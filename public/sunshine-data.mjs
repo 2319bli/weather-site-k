@@ -162,6 +162,30 @@ export function sunshineBreakdown(data, kind, year) {
   });
 }
 
+export function sunshinePresetYears(records, currentYear, preset, throughMonth = 12) {
+  const totals = new Map();
+  const cutoff = preset === 'to-month' ? throughMonth : 12;
+  for (const row of records) {
+    const year = Number(row.month.slice(0, 4)), month = Number(row.month.slice(5));
+    if (year >= currentYear || month > cutoff) continue;
+    const entry = totals.get(year) || { year, total: 0, count: 0 };
+    entry.total += row.value;
+    entry.count++;
+    totals.set(year, entry);
+  }
+  const newest = (a,b) => b - a;
+  if (preset === 'recent') return [currentYear, ...[...totals.keys()].sort(newest).slice(0, 9)];
+  const complete = [...totals.values()].filter(row => row.count === cutoff);
+  const highest = [...complete].sort((a,b) => Math.round(b.total * 10) - Math.round(a.total * 10) || newest(a.year,b.year));
+  const lowest = [...complete].sort((a,b) => Math.round(a.total * 10) - Math.round(b.total * 10) || newest(a.year,b.year));
+  let chosen = (preset === 'low' ? lowest : highest).slice(0, 9);
+  if (preset === 'mixed') {
+    const high = highest.slice(0, 5);
+    chosen = [...high, ...lowest.filter(row => !high.includes(row)).slice(0, 4)];
+  }
+  return [currentYear, ...chosen.map(row => row.year).sort(newest)];
+}
+
 export function cumulativeSunshine(monthlyRows) {
   let total = 0;
   let projected = false;

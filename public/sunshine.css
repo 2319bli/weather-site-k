@@ -39,3 +39,8 @@
   #sunshine-chart { height: 540px; }
   .sunshine-details { padding: 12px; }
 }
+
+#cumulative-controls .mode-selector { display: flex; flex-direction: column; }
+#cumulative-controls .year-list li { display: flex; align-items: center; }
+#cumulative-controls .year-list button { line-height: 1; cursor: pointer; }
+#preset-cutoff, .cumulative-average { display: flex; align-items: center; gap: 7px; margin: 12px 0; font-size: 12px; }

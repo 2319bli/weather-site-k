@@ -1,6 +1,18 @@
 /* Year selection and traces shared by the three individual-period views. */
 (function (root) {
     const PALETTE = ['#3985cb', '#d77831', '#21966d', '#9762c3', '#c34e76', '#1697a6', '#847141', '#c64f43', '#6278b6', '#6c9360'];
+    const cumulativeColours = [
+        "#ff4136", // red
+        "#ff851b", // orange
+        "#ffd700", // yellow
+        "#39ff14", // neon green
+        "#006400", // dark green
+        "#00ced1", // cyan
+        "#1f77ff", // blue
+        "#4b0082", // indigo
+        "#8000ff", // purple
+        "#ff69b4"  // pink
+    ];
     const AVERAGE_LABEL = '1991–2020 average';
 
     function averageSeries(breakdown, colour) {
@@ -109,7 +121,7 @@
             })
         }));
     }
-    const api = { createSelection, createYearPicker, traces, averageSeries, averageNote };
+    const api = { cumulativeColours, createSelection, createYearPicker, traces, averageSeries, averageNote };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.IndividualComparison = api;
 })(typeof window !== 'undefined' ? window : globalThis);

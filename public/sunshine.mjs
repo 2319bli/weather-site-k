@@ -1,7 +1,7 @@
-import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027, cumulativeSunshine } from './sunshine-data.mjs?v=cumulative-1';
+import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027, cumulativeSunshine, sunshinePresetYears } from './sunshine-data.mjs?v=presets-1';
 
 const $ = id => document.getElementById(id);
-const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, windows: {}, modes: {}, request: 0 };
+const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, modes: {}, request: 0 };
 const individualPicker = window.IndividualComparison.createYearPicker($('sunshine-year-control'), 'sunshine', safeRender);
 const mobile = window.matchMedia('(max-width: 760px)');
 const hours = value => `${value.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`;
@@ -47,27 +47,23 @@ async function render() {
   const historical = mode === 'historical';
   $('sunshine-view-controls').hidden = false;
   document.querySelectorAll('[data-sunshine-view]').forEach(button => {
-    button.hidden = button.dataset.sunshineView === 'cumulative' && state.kind !== 'annual';
+    button.hidden = state.kind === 'annual' ? button.dataset.sunshineView === 'individual' : button.dataset.sunshineView === 'cumulative';
     button.setAttribute('aria-pressed', String(button.dataset.sunshineView === mode));
   });
   $('period-control').hidden = !historical || state.kind === 'annual';
-  $('sunshine-window-control').hidden = !historical;
-  $('sunshine-year-panel').hidden = historical;
+  $('cumulative-controls').hidden = mode !== 'cumulative';
+  $('sunshine-year-panel').hidden = mode !== 'individual';
   $('sunshine-history-details').hidden = !historical;
   $('sunshine-individual-details').hidden = mode !== 'individual';
   $('sunshine-summary').hidden = !historical;
   $('sunshine-chart').setAttribute('aria-label', { historical: 'Historical sunshine totals', individual: 'Individual sunshine totals', cumulative: 'Cumulative sunshine by month' }[mode]);
   if (!historical) return renderSelectedYears(mode);
-  const data = state.data, toDate = $('sunshine-window').value === 'to-date';
-  const history = sunshineHistory(data, state.kind, state.selected[state.kind], toDate);
+  const data = state.data;
+  const history = sunshineHistory(data, state.kind, state.selected[state.kind]);
   const complete = history.rows.filter(row => row.complete);
   const latest = history.rows.find(row => row.year === history.referenceYear);
   const label = data.label;
-  const months = history.months.map(m => MONTHS[(m + 11) % 12].slice(0,3));
-  const monthRange = months.length > 1 ? `${months[0]}–${months.at(-1)}` : months[0];
-  $('comparison-window').textContent = history.months.length
-    ? `${label} · ${history.period.label}${toDate ? ` · ${monthRange} in every year` : ''}. ${toDate ? `Through the latest confirmed month, ${monthName(history.latest)}. ` : ''}${history.ranked} complete periods ranked.`
-    : `No confirmed months for ${history.period.label} in ${history.referenceYear} yet. Select a different period or Full period.`;
+  $('comparison-window').textContent = `${label} · ${history.period.label}. ${history.ranked} complete periods ranked.`;
   $('sunshine-summary').replaceChildren(summaryCard(String(history.referenceYear), latest ? hours(latest.value) : 'No data', latest ? latest.complete ? `Rank ${latest.rank} of ${history.ranked} · sunniest first` : `${latest.count}/${latest.expected} months · incomplete, unranked` : 'No confirmed months in this comparison.'));
   for (const [title, direction] of [['Sunniest',-1],['Dullest',1]]) {
     const sorted = [...complete].sort((a,b) => direction * (a.value - b.value));
@@ -94,7 +90,7 @@ async function render() {
     const average = normal.reduce((sum,row) => sum + row.value,0) / normal.length;
     traces.push({ x: [history.rows[0].year, history.rows.at(-1).year], y: [average,average], type: 'scatter', mode: 'lines', name: '1991–2020 average', line: { color: foreground, dash: 'dot', width: 1 }, hovertemplate: '1991–2020 average: %{y:.1f} hours<extra></extra>' });
   }
-  await plot(traces, `${history.period.label.split(' (')[0]} · ${toDate ? state.kind === 'annual' ? 'Year to date' : 'Period to date' : 'Historical comparison'}`, {
+  await plot(traces, `${history.period.label.split(' (')[0]} · Historical comparison`, {
     title: 'Year', dtick: 10, tickformat: 'd'
   });
 }
@@ -106,16 +102,18 @@ async function renderSelectedYears(mode) {
   if (state.kind === 'seasons' && latest.endsWith('-12')) available.push(Number(latest.slice(0,4)) + 1);
   if (!available.includes(2027)) available.push(2027);
   available.sort((a,b) => b-a);
-  const years = individualPicker.update(available, new Date().getUTCFullYear() === 2027 ? 2027 : Number(latest.slice(0,4)));
+  const currentYear = new Date().getUTCFullYear() === 2027 ? 2027 : Number(latest.slice(0,4));
   const cumulative = mode === 'cumulative';
+  const years = cumulative ? updateCumulativeYears(available, currentYear) : individualPicker.update(available, currentYear);
   const period = cumulative ? 'months' : state.kind;
   function breakdown(year) {
     const rows = year === 2027 ? sunshineOutlook2027(data, period) : sunshineBreakdown(data, period, year);
     return cumulative ? cumulativeSunshine(rows) : rows;
   }
-  const series = years.map(year => ({year, colour: individualPicker.colour(year), rows: breakdown(year)}));
+  const series = years.map((year,i) => ({year, colour: cumulative ? cumulativeColours[i] : individualPicker.colour(year), rows: breakdown(year)}));
   const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
-  const average = individualPicker.averageEnabled() ? window.IndividualComparison.averageSeries(breakdown, color('--text-body')) : null;
+  const showAverage = cumulative ? $('cumulative-average').checked : individualPicker.averageEnabled();
+  const average = showAverage ? window.IndividualComparison.averageSeries(breakdown, color('--text-body')) : null;
   if (cumulative) {
     if (average) series.push(average);
     return renderCumulative(series);
@@ -140,6 +138,72 @@ async function renderSelectedYears(mode) {
     type: 'category', categoryorder: 'array', categoryarray: labels, tickangle: 0, tickfont: { size: mobile.matches ? 9 : 12 }
   });
 }
+const { cumulativeColours } = window.IndividualComparison;
+const cumulativeSelection = { preset: 'high', month: null, years: [], available: [] };
+const presetButtons = document.querySelectorAll('[data-preset]');
+$('preset-month').replaceChildren(...MONTHS.map((name,i) => new Option(name, String(i + 1))));
+
+function updateCumulativeYears(available, currentYear) {
+  const selection = cumulativeSelection;
+  selection.available = available;
+  const cutoff = selection.month ?? Number(state.data.records.at(-1).month.slice(5));
+  $('preset-month').value = String(cutoff);
+  $('preset-cutoff').hidden = selection.preset !== 'to-month';
+  selection.years = selection.preset
+    ? sunshinePresetYears(state.data.records, currentYear, selection.preset, cutoff)
+    : selection.years.filter(year => available.includes(year));
+  if (!selection.years.length) selection.years = [currentYear];
+  for (const button of presetButtons) {
+    const active = button.dataset.preset === selection.preset;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  $('cumulative-years').replaceChildren(...selection.years.map((year,i) => {
+    const item = document.createElement('li');
+    item.style.backgroundColor = cumulativeColours[i];
+    item.style.border = '1px solid ' + cumulativeColours[i];
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Remove ' + year);
+    remove.disabled = selection.years.length === 1;
+    remove.addEventListener('click', () => {
+      selection.preset = null;
+      selection.years = selection.years.filter(value => value !== year);
+      $('cumulative-error').textContent = '';
+      safeRender();
+    });
+    item.append(String(year), remove);
+    return item;
+  }));
+  return selection.years;
+}
+for (const button of presetButtons) button.addEventListener('click', () => {
+  cumulativeSelection.preset = button.dataset.preset;
+  $('cumulative-error').textContent = '';
+  safeRender();
+});
+$('preset-month').addEventListener('change', () => {
+  cumulativeSelection.month = Number($('preset-month').value);
+  safeRender();
+});
+$('cumulative-average').addEventListener('change', safeRender);
+$('cumulative-year-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const year = $('cumulative-year').valueAsNumber;
+  const selection = cumulativeSelection;
+  let error = '';
+  if (!selection.available.includes(year)) error = 'Year not found in dataset.';
+  else if (selection.years.includes(year)) error = 'Year already added.';
+  else if (selection.years.length >= cumulativeColours.length) error = 'Remove a year before adding another.';
+  $('cumulative-error').textContent = error;
+  if (error) return;
+  selection.preset = null;
+  selection.years = [...selection.years, year].sort((a,b) => b-a);
+  event.target.reset();
+  safeRender();
+});
+
 function renderCumulative(series) {
   const months = MONTHS.map(month => month.slice(0, 3));
   const traces = [];
@@ -164,8 +228,6 @@ function updatePeriodControls() {
   $('sunshine-period').replaceChildren(...options.map(period => new Option(period.label,period.key)));
   $('sunshine-period').value = state.selected[state.kind];
   $('period-control').hidden = state.kind === 'annual';
-  $('sunshine-window').options[1].textContent = state.kind === 'annual' ? 'Year to date' : 'Period to date';
-  $('sunshine-window').value = state.windows[state.kind] || 'full';
   document.querySelectorAll('[data-period]').forEach(button => {
     const active = button.dataset.period === state.kind;
     button.classList.toggle('active', active); button.setAttribute('aria-pressed',String(active));
@@ -199,7 +261,6 @@ document.querySelectorAll('[data-period]').forEach(button => button.addEventList
 document.querySelectorAll('[data-sunshine-view]').forEach(button => button.addEventListener('click', () => { state.modes[state.kind] = button.dataset.sunshineView; safeRender(); }));
 mobile.addEventListener('change', safeRender);
 $('sunshine-period').addEventListener('change', () => { state.selected[state.kind] = $('sunshine-period').value; safeRender(); });
-$('sunshine-window').addEventListener('change', () => { state.windows[state.kind] = $('sunshine-window').value; safeRender(); });
 $('sunshine-sort').addEventListener('change', safeRender);
 $('sunshine-dataset').addEventListener('change', load);
 $('sunshine-refresh').addEventListener('click', load);
