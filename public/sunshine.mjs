@@ -1,7 +1,7 @@
 import { SUNSHINE, PERIODS, MONTHS, sunshineHistory, sunshineBreakdown, sunshineOutlook2027, cumulativeSunshine, sunshinePresetYears } from './sunshine-data.mjs?v=presets-1';
 
 const $ = id => document.getElementById(id);
-const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, modes: {}, request: 0 };
+const state = { data: null, kind: 'annual', selected: { annual: 'ann', months: '1', seasons: 'win', hex: 'win' }, modes: { annual: 'cumulative' }, request: 0 };
 const individualPicker = window.IndividualComparison.createYearPicker($('sunshine-year-control'), 'sunshine', safeRender);
 const mobile = window.matchMedia('(max-width: 760px)');
 const hours = value => `${value.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`;

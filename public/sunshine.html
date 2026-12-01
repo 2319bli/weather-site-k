@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="temperature.css?v=views-6"><link rel="stylesheet" href="sunshine.css?v=presets-1"><link rel="stylesheet" href="seasonal.css?v=3"><script src="appearance.js?v=seasonal-2"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="individual-comparison.js?v=year-colours"></script>
-<script type="module" src="sunshine.mjs?v=presets-1"></script>
+<script type="module" src="sunshine.mjs?v=presets-2"></script>
 </head><body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
@@ -62,8 +62,8 @@
     <div id="sunshine-view-controls" hidden>
       <h2>Chart view</h2>
       <div class="chart-mode-switch" role="group" aria-label="Sunshine chart type">
-        <button type="button" data-sunshine-view="historical" aria-pressed="true">Historical comparison</button>
-        <button type="button" data-sunshine-view="cumulative" aria-pressed="false">Cumulative total</button>
+        <button type="button" data-sunshine-view="historical" aria-pressed="false">Historical comparison</button>
+        <button type="button" data-sunshine-view="cumulative" aria-pressed="true">Cumulative total</button>
         <button type="button" data-sunshine-view="individual" aria-pressed="false" hidden>Individual totals</button>
       </div>
     </div>
@@ -99,7 +99,7 @@
     <p id="sunshine-status" role="status">Loading server data…</p>
     <noscript>Enable JavaScript to load sunshine observations.</noscript>
     <div id="sunshine-content" hidden>
-      <div id="sunshine-chart" aria-label="Historical sunshine totals"></div>
+      <div id="sunshine-chart" aria-label="Cumulative sunshine by month"></div>
       <p id="comparison-window" class="summary-box"></p>
       <div class="sunshine-summary" id="sunshine-summary"></div>
     <details class="sunshine-details" id="sunshine-history-details"><summary>Values and rankings</summary>
